@@ -1,0 +1,160 @@
+ <!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Різкий зсув кульки стрілками</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: sans-serif;
+        }
+
+        #game-board {
+            width: 600px;
+            height: 400px;
+            background-color: #2c3e50;
+            border: 4px solid #7ED957;
+            border-radius: 8px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #ball {
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle at 30% 30%, #ff7675, #d63031);
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: left 0.1s ease-out, top 0.1s ease-out; /*, елемент не «телепортується» в нову точку, а плавно «пливе» до неї.*/
+        }
+
+        .instructions {
+            position: absolute;
+            top: 20px;
+            color: #ffffff;
+            font-size: 18px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .colour {
+            position: absolute;
+            top: 50px;
+            color: #ffffff;
+            font-size: 18px;
+            text-align: center;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instructions">Натискай стрілки, щоб мінити напрям руху кульки! 🌀</div>
+   
+    <div id="game-board">
+        <div id="ball"></div>
+    </div>
+   
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const ball = document.getElementById("ball");
+            const board = document.getElementById("game-board");
+
+            const boardWidth = board.clientWidth;
+            const boardHeight = board.clientHeight;
+            const ballSize = 40;
+
+            let ballX = (boardWidth - ballSize) / 2;
+            let ballY = (boardHeight - ballSize) / 2;
+
+            // Постійна базова швидкість автоматичного польоту
+            const speedX = 3;
+            const speedY = 3;
+
+            let dx = speedX;
+            let dy = speedY;
+
+            // ЗМІНЕНО: Величина миттєвого зсуву при натисканні стрілки (в пікселях)
+            const jumpDistance = 40; 
+
+            function updateBall() {
+                // Автоматичний фоновий рух
+                ballX += dx;
+                ballY += dy;
+
+                // Перевірка лівої та правої стіни
+                if (ballX < 0) {
+                    ballX = 0;
+                    dx = speedX;
+                }
+                if (ballX > boardWidth - ballSize) {
+                    ballX = boardWidth - ballSize;
+                    dx = -speedX;
+                }
+
+                // Перевірка верхньої та нижньої стіни
+                if (ballY < 0) {
+                    ballY = 0;
+                    dy = speedY;
+                }
+                if (ballY > boardHeight - ballSize) {
+                    ballY = boardHeight - ballSize;
+                    dy = -speedY;
+                }
+
+                // Оновлюємо позицію в DOM
+                ball.style.left = ballX + "px";
+                ball.style.top = ballY + "px";
+
+                requestAnimationFrame(updateBall);
+            }
+
+            requestAnimationFrame(updateBall);
+
+            // Керування різким зсувом через клавіатуру
+            window.addEventListener("keydown", (e) => {
+                switch (e.key) {
+                    case "ArrowUp":
+                        //щоб кулька не «вилітала» за верхню межу ігрового поля (де координата Y дорівнює 0).
+                        ballY = Math.max(0, ballY - jumpDistance);                    
+                        // Логіка «Запобіжника»: Коли користувач натискає стрілку вгору, ми намагаємося зменшити ballY на значення jumpDistance. Але якщо результат виходить від'ємним (наприклад, -10), це означало б, що кулька полетіла в «небуття» за межі екрана.
+
+                        // Математична гарантія: Math.max(0, результат)   Якщо результат менше нуля, функція завжди поверне 0. Кулька «впреться» в стелю, але не зникне.
+
+                        dy = -speedY; // Також повертаємо туди автоматичний вектор
+                        e.preventDefault();
+                        break;
+                    case "ArrowDown":
+                        // Збільшуємо Y (миттєвий стрибок вниз) з валідацією межі поля
+                        // Math.min(boardHeight - ballSize, ballY + jumpDistance) гарантує, що кулька не «вилетить» за нижню межу ігрового поля (де координата Y дорівнює boardHeight - ballSize).Math.min вибирає найменше з двох чисел: або те, куди ми хочемо стрибнути, або межу поля.
+                        ballY = Math.min(boardHeight - ballSize, ballY + jumpDistance);
+                        dy = speedY;
+                        e.preventDefault();
+                        break;
+                    case "ArrowLeft":
+                        // Зменшуємо X (миттєвий стрибок вліво)
+                        ballX = Math.max(0, ballX - jumpDistance);
+                        dx = -speedX;
+                        e.preventDefault();
+                        break;
+                    case "ArrowRight":
+                        // Збільшуємо X (миттєвий стрибок вправо)
+                        ballX = Math.min(boardWidth - ballSize, ballX + jumpDistance);
+                        dx = speedX;
+                        e.preventDefault();
+                        break;
+                }
+            });
+        });
+    </script>
+</body>
+</html>  
